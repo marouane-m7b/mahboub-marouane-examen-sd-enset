@@ -1,0 +1,41 @@
+:root { font-family: Inter, system-ui, sans-serif; color: #122638; background: #eff4f6; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+header { background: #122a3d; color: white; }
+.container { max-width: 1216px; margin: auto; padding: 24px 22px; }
+header .container { padding-bottom: 0; }
+h1 { margin: 0 0 16px; font-size: 28px; }
+h2 { margin: 0 0 16px; font-size: 19px; }
+nav { display: flex; gap: 6px; }
+nav button { color: #d7e7ef; background: transparent; border: 0; border-radius: 8px 8px 0 0; padding: 12px; }
+nav button[aria-pressed=true] { background: #eff4f6; color: #122638; }
+.workspace { display: grid; grid-template-columns: minmax(250px,1fr) minmax(0,2fr); gap: 22px; align-items: start; }
+.panel { background: white; border: 1px solid #d7e1e7; border-radius: 12px; padding: 22px; }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 12px; }
+label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
+input, select, button { font: inherit; color: inherit; background: white; padding: 9px 10px; border: 1px solid #bfcfd8; border-radius: 6px; }
+input, select { width: 100%; min-width: 0; }
+button { cursor: pointer; font-weight: 650; font-size: 14px; }
+button:disabled { opacity: .65; }
+.primary { color: white; background: #086c63; border-color: #086c63; }
+:focus-visible { outline: 3px solid #28a1a0; outline-offset: 2px; }
+.heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 8px 0 14px; }
+.heading h2 { margin: 0; }
+small, .muted { color: #526878; }
+td small { display: block; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { padding: 12px 10px; border-bottom: 1px solid #e0e8ec; text-align: left; }
+th { background: #f4f7f8; }
+td select { min-width: 110px; }
+.nowrap, .state { white-space: nowrap; }
+.state { padding: 4px 7px; border-radius: 5px; background: #ecf1f4; font-size: 12px; }
+.PENDING { background: #fff1d1; color: #704c03; }
+.EXECUTED { background: #e2f3ea; }
+.EXECUTED, .success { color: #086c53; }
+.REJECTED, .CANCELED, .error { color: #9f2a24; }
+.assistant { max-width: 760px; }
+.messages { min-height: 200px; max-height: 55vh; overflow-y: auto; }
+.messages article { padding: 12px; margin-bottom: 8px; background: #f4f7f8; border-radius: 6px; }
+.messages article p { margin: 5px 0 0; white-space: pre-wrap; }
+@media (max-width: 780px) { .workspace { grid-template-columns: 1fr; } }
