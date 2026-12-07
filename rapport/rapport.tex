@@ -28,7 +28,7 @@
 \titleformat{\subsection}{\bfseries\large\color{ensetblue}}{\thesubsection}{10pt}{}
 
 % ---------- En-tete / pied de page ----------
-\newcommand{\examtitle}{Examen de systèmes distribués}
+\newcommand{\examtitle}{Examen Systèmes Distribués Agentiques}
 \pagestyle{fancy}
 \fancyhf{}
 \lhead{\small \examtitle}
@@ -53,7 +53,9 @@
   aboveskip=1em,
   belowskip=1em
 }
-\lstset{style=sh}
+\lstset{style=sh,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {à}{{\`a}}1 {ê}{{\^e}}1
+           {ô}{{\^o}}1 {û}{{\^u}}1 {ç}{{\c{c}}}1 {É}{{\'E}}1}
 
 % ---------- Macro figure : \fig{fichier}{legende}{label} ----------
 \newcommand{\fig}[3]{%
@@ -74,6 +76,7 @@
 \newcommand{\code}[1]{\texttt{#1}}
 \hypersetup{pdftitle={\examtitle},pdfauthor={Mahboub Marouane}}
 \begin{document}
+\hypersetup{pageanchor=false}
 \begin{titlepage}
   \centering
   \vspace*{0.5cm}
@@ -98,6 +101,84 @@
   \vfill
   {\large 7 décembre 2026}
 \end{titlepage}
-% Rédigez votre rapport ici.
+\hypersetup{pageanchor=true}
+\chapter{Architecture et modèle UML}
+
+Le POC propose une interface bancaire React pour créer des bénéficiaires, gérer des virements et consulter les données via un assistant conversationnel. La passerelle réactive route les appels REST vers les services enregistrés dans Eureka. Config Server fournit les paramètres partagés et les routes de la passerelle.
+
+\fig{../docs/architecture.png}{Architecture technique du POC bancaire.}{fig:architecture}
+
+Axon Server transporte les commandes et conserve les événements. Les agrégats reconstruisent leur état à partir de ces événements. Leurs projections H2 sont utilisées par les API de lecture et les outils MCP. Le diagramme représente les relations du domaine. Le virement référence le bénéficiaire par son identifiant.
+
+\fig{../docs/diagramme-classes.png}{Diagramme de classes global du domaine bancaire.}{fig:classes}
+
+\chapter{Services métier et vérifications}
+
+\section{Gestion des bénéficiaires}
+Une commande de création produit un événement si le RIB satisfait la validation simulée de 24 chiffres. La projection H2 alimente la liste et la consultation par identifiant. Les tests Axon couvrent le succès et le refus d'un RIB invalide. Le test HTTP confirme la réponse 400 pour un RIB invalide.
+
+\paragraph{De la commande à la projection.}
+Le gestionnaire valide la commande avant de publier \code{BeneficiaryCreated}. Le gestionnaire de projection reçoit ensuite l'événement et enregistre la vue H2.
+
+\lstinputlisting[firstline=18,lastline=30,caption={Validation et publication de la création du bénéficiaire},language=Java]{../beneficiary-service/src/main/java/ma/enset/beneficiary/Beneficiary.java}
+
+\lstinputlisting[firstline=16,lastline=19,caption={Écriture de la projection de lecture},language=Java]{../beneficiary-service/src/main/java/ma/enset/beneficiary/BeneficiaryProjection.java}
+
+Les tests Maven passent (figure~\ref{capture:01}). Postman montre ensuite la commande acceptée (figure~\ref{capture:02}), la lecture par identifiant (figure~\ref{capture:03}) et le refus HTTP 400 pour un RIB court (figure~\ref{capture:04}).
+
+\section{Gestion des virements}
+La création exige un montant supérieur à 100 DH et un solde suffisant. Le POC simule un solde de 10\,000 DH pour un RIB source au format valide. Les virements commencent dans l'état \code{PENDING}. L'exécution, le rejet et l'annulation produisent des états terminaux. Les tests couvrent les trois transitions autorisées, un changement depuis un état terminal, le seuil minimal et l'insuffisance de solde.
+
+\paragraph{Création et changement de statut.}
+La commande compare le montant au minimum, vérifie le solde et produit \code{TransferCreated}. Une commande d'état acceptée produit \code{StatusChanged}.
+
+\lstinputlisting[firstline=24,lastline=43,caption={Gardes et événements de l'agrégat virement},language=Java]{../transfer-service/src/main/java/ma/enset/transfer/Transfer.java}
+
+Les sept tests passent (figure~\ref{capture:05}). La création REST retourne HTTP 202 (figure~\ref{capture:06}). Une tentative de rejeter un virement déjà exécuté retourne HTTP 400 (figure~\ref{capture:09}).
+
+\chapter{Assistant et intégration web}
+
+Les services métier exposent des outils MCP de lecture. Le chatbot initialise les connexions MCP, découvre les outils, puis consulte les projections concernées. Il peut produire une réponse locale ou utiliser un modèle compatible OpenAI. Les données transmises au modèle excluent les RIB. Un canal Telegram optionnel réutilise le même chatbot pour le chat privé configuré.
+
+L'interface React communique avec les services uniquement via le Gateway. Les écrans portent sur la création de bénéficiaires, le suivi des virements et la consultation par l'assistant. La mise à jour des listes tient compte du délai de propagation de la projection.
+
+\section{Découverte des outils MCP et appel du chatbot}
+Après l'initialisation de la session logique MCP, le client découvre l'outil de lecture requis puis extrait le texte structuré de sa réponse.
+
+\lstinputlisting[firstline=41,lastline=53,caption={Découverte et appel d'un outil de lecture MCP},language=Java]{../chat-bot-service/src/main/java/ma/enset/chat/McpReader.java}
+
+Postman montre l'annotation de lecture seule et la réponse de l'assistant en HTTP 200 (figures~\ref{capture:11} et~\ref{capture:12}). Telegram réutilise ce même service pour le comptage, le filtrage et le calcul du total de 1\,275 MAD (figures~\ref{capture:10} et~\ref{capture:10b}).
+
+\section{Intégration de React}
+La fonction d'accès aux données utilise le préfixe relatif \code{/api/}. Le serveur web transmet ces appels au Gateway.
+
+\lstinputlisting[firstline=8,lastline=17,caption={Appel des API depuis React}]{../frontend/src/main.jsx}
+
+Les figures~\ref{capture:17} à~\ref{capture:24} suivent les parcours dans l'interface, de la saisie d'un bénéficiaire jusqu'à l'exécution ou au rejet d'un virement.
+
+\chapter{Déploiement et sécurité}
+
+Docker Compose déploie les six services, le serveur Axon et le frontend Nginx. Un contrôle de disponibilité d'Axon évite de démarrer les services métier avant le magasin d'événements. Le scénario de vérification a été exécuté localement sur la pile conteneurisée. Le workflow GitHub Actions reproduit la compilation, les tests Maven, la construction du frontend et le scénario de déploiement sur une pile temporaire.
+
+\section{Configuration et vérification de la pile}
+Les URI \code{lb://} ciblent les noms enregistrés dans Eureka. Config Server renvoie ces routes à la passerelle.
+
+\lstinputlisting[firstline=1,lastline=9,caption={Routes réactives distribuées par Config Server}]{../config-service/src/main/resources/configuration/gateway-service.properties}
+
+Le registre montre les quatre applications actives (figure~\ref{capture:13}). Les routes et l'état de santé du Gateway apparaissent aux figures~\ref{capture:14} et~\ref{capture:15b}. La figure~\ref{capture:15} montre les services métier connectés au contexte Axon.
+
+Le fichier Compose vérifie l'état d'Axon avant de démarrer les services métier. Le workflow \code{ci.yml} compile Java et React, lance une pile de test, exerce l'entrée web, puis libère les conteneurs et volumes du test.
+
+\lstinputlisting[firstline=21,lastline=29,caption={Contrôle de santé et volumes persistants d'Axon}]{../compose.yaml}
+
+\lstinputlisting[firstline=27,lastline=41,caption={Étapes de compilation, scénario intégré et nettoyage dans ci.yml}]{../.github/workflows/ci.yml}
+
+La commande de vérification locale a abouti (figure~\ref{capture:16}). La figure~\ref{capture:16b} confirme la présence des conteneurs. Le workflow reprend ce scénario lors d'une exécution GitHub Actions.
+
+\section{Proposition de sécurité}
+
+Pour un déploiement réel, Keycloak fournirait l'authentification OpenID Connect avec Authorization Code et PKCE côté React. Le Gateway et les services vérifieraient les jetons OAuth2 et appliqueraient les droits de lecture, de création et de validation selon le rôle et la propriété de la ressource. TLS protégerait l'entrée publique et TLS mutuel les échanges internes. Les ports techniques resteraient isolés, les clés seraient injectées par un gestionnaire de secrets et l'audit éviterait de stocker les RIB ou les jetons. Le chatbot conserverait des outils de lecture filtrés selon l'identité du client.
+
+\clearpage
 \InputIfFileExists{captures.tex}{}{}
 \end{document}

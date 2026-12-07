@@ -17,6 +17,7 @@ fi
 mkdir -p .build
 python3 - <<'PY'
 from pathlib import Path
+import re
 import shutil
 out = Path('.build')
 lines = []
@@ -26,8 +27,10 @@ for p in sorted(Path('figures').iterdir()):
         continue
     dest = out / (f'image-{len(lines)}' + p.suffix.lower())
     shutil.copyfile(p, dest)
-    caption = ''.join(escape.get(c,c) for c in p.stem.replace('_',' '))
-    lines.append(r'\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=.67\textheight,keepaspectratio]{' + str(dest) + r'}\caption{' + caption + r'}\end{figure}')
+    caption = ''.join(escape.get(c,c) for c in p.stem.replace('_',' ').replace(chr(8217), chr(39)))
+    number = re.match(r'^(\d{2}[a-z]?)_', p.stem)
+    label = r'\label{capture:' + number[1] + '}' if number else ''
+    lines.append(r'\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=.67\textheight,keepaspectratio]{' + str(dest) + r'}\caption{' + caption + '}' + label + r'\end{figure}')
 Path('captures.tex').write_text(('\\chapter*{Captures}\n' if lines else '') + '\n'.join(lines))
 PY
 if command -v pdflatex >/dev/null; then
@@ -37,4 +40,4 @@ else
   engine=${engine:-"$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/bin/override/tectonic"}
   "$engine" --outdir .build rapport.tex
 fi
-cp .build/rapport.pdf rapport.pdf
+cp .build/rapport.pdf Rapport-Mahboub-Marouane.pdf
