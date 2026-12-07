@@ -1,0 +1,103 @@
+\documentclass[12pt,a4paper]{report}
+
+% ---------- Packages ----------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- Couleurs ----------
+\definecolor{ensetblue}{RGB}{0,70,140}
+\definecolor{codebg}{RGB}{245,245,245}
+\definecolor{codegreen}{RGB}{0,120,60}
+
+% ---------- Titres ----------
+\titleformat{\chapter}[hang]{\bfseries\Huge\color{ensetblue}}{\thechapter.}{15pt}{}
+\titlespacing*{\chapter}{0pt}{-20pt}{25pt}
+\titleformat{\section}{\bfseries\Large\color{ensetblue}}{\thesection}{10pt}{}
+\titleformat{\subsection}{\bfseries\large\color{ensetblue}}{\thesubsection}{10pt}{}
+
+% ---------- En-tete / pied de page ----------
+\newcommand{\examtitle}{Examen de systèmes distribués}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small \examtitle}
+\rhead{\small Master SDIA -- ENSET Mohammedia}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ---------- Code ----------
+\lstdefinestyle{sh}{
+  backgroundcolor=\color{codebg},
+  basicstyle=\ttfamily\small,
+  commentstyle=\color{codegreen},
+  breaklines=true,
+  breakatwhitespace=false,
+  frame=single,
+  rulecolor=\color{ensetblue},
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  xleftmargin=0.5em,
+  xrightmargin=0.5em,
+  aboveskip=1em,
+  belowskip=1em
+}
+\lstset{style=sh}
+
+% ---------- Macro figure : \fig{fichier}{legende}{label} ----------
+\newcommand{\fig}[3]{%
+  \begin{figure}[H]
+    \centering
+    \fcolorbox{gray}{white}{\includegraphics[width=0.96\textwidth,height=0.58\textheight,keepaspectratio]{#1}}
+    \caption{#2}
+    \label{#3}
+  \end{figure}
+}
+\captionsetup{font=small,labelfont=bf}
+
+
+\setlength{\headheight}{15pt}
+\usepackage{tabularx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\newcommand{\code}[1]{\texttt{#1}}
+\hypersetup{pdftitle={\examtitle},pdfauthor={Mahboub Marouane}}
+\begin{document}
+\begin{titlepage}
+  \centering
+  \vspace*{0.5cm}
+  \includegraphics[width=0.45\textwidth]{assets/enset-logo.png}\\[1.5cm]
+  {\Large\bfseries Master SDIA\par}
+  {\large ENSET Mohammedia\par}
+  \vspace{1.5cm}
+  \rule{\textwidth}{1.5pt}\\[0.6cm]
+  {\Huge\bfseries\color{ensetblue} Compte rendu\par}
+  \vspace{0.4cm}
+  {\LARGE\bfseries \examtitle\par}
+  \vspace{0.3cm}
+  % Ajouter ici le sujet exact si nécessaire.
+  \rule{\textwidth}{1.5pt}\\[1.5cm]
+  {\Large Module de systèmes distribués\par}
+  \vspace{2cm}
+  \begin{flushleft}
+    \large
+    \textbf{Réalisé par} \hfill \textbf{Sujet proposé par}\\[0.2cm]
+    Mahboub Marouane \hfill Pr Mohamed YOUSSFI
+  \end{flushleft}
+  \vfill
+  {\large 7 décembre 2026}
+\end{titlepage}
+% Rédigez votre rapport ici.
+\InputIfFileExists{captures.tex}{}{}
+\end{document}
