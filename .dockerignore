@@ -1,0 +1,9 @@
+**
+!*-service/
+!*-service/target/
+!*-service/target/*-SNAPSHOT.jar
+!frontend/
+!frontend/dist/
+!frontend/dist/**
+!docker/
+!docker/nginx.conf

@@ -1,0 +1,126 @@
+x-java: &java
+  JAVA_TOOL_OPTIONS: "-XX:ActiveProcessorCount=2 -Xmx256m"
+
+x-cloud: &cloud
+  <<: *java
+  CONFIG_SERVER_URL: http://config-service:8888
+  EUREKA_URL: http://discovery-service:8761/eureka/
+  EUREKA_CLIENT_REGISTRY_FETCH_INTERVAL_SECONDS: "5"
+
+x-runtime: &runtime
+  restart: on-failure
+
+services:
+  axon-server:
+    <<: *runtime
+    image: axoniq/axonserver:2024.2.3
+    environment:
+      AXONIQ_AXONSERVER_STANDALONE: "true"
+      AXONIQ_AXONSERVER_HOSTNAME: axon-server
+      JAVA_TOOL_OPTIONS: "-XX:ActiveProcessorCount=2 -Xmx384m"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8024/actuator/health"]
+      interval: 5s
+      timeout: 4s
+      retries: 60
+      start_period: 20s
+    volumes:
+      - axon-data:/axonserver/data
+      - axon-events:/axonserver/events
+    ports:
+      - "127.0.0.1:${AXON_DASHBOARD_PORT:-8024}:8024"
+
+  config-service:
+    <<: *runtime
+    build:
+      dockerfile: docker/backend.Dockerfile
+      args:
+        MODULE: config-service
+    environment: *java
+
+  discovery-service:
+    <<: *runtime
+    build:
+      dockerfile: docker/backend.Dockerfile
+      args:
+        MODULE: discovery-service
+    environment: *java
+    ports:
+      - "127.0.0.1:${DISCOVERY_PORT:-8761}:8761"
+
+  beneficiary-service:
+    <<: *runtime
+    build:
+      dockerfile: docker/backend.Dockerfile
+      args:
+        MODULE: beneficiary-service
+    depends_on:
+      axon-server:
+        condition: service_healthy
+      config-service:
+        condition: service_started
+      discovery-service:
+        condition: service_started
+    environment:
+      <<: *cloud
+      SPRING_CONFIG_IMPORT: configserver:http://config-service:8888
+      AXON_SERVER: axon-server:8124
+
+  transfer-service:
+    <<: *runtime
+    build:
+      dockerfile: docker/backend.Dockerfile
+      args:
+        MODULE: transfer-service
+    depends_on:
+      axon-server:
+        condition: service_healthy
+      config-service:
+        condition: service_started
+      discovery-service:
+        condition: service_started
+    environment:
+      <<: *cloud
+      SPRING_CONFIG_IMPORT: configserver:http://config-service:8888
+      AXON_SERVER: axon-server:8124
+
+  chat-bot-service:
+    <<: *runtime
+    build:
+      dockerfile: docker/backend.Dockerfile
+      args:
+        MODULE: chat-bot-service
+    depends_on: [config-service, discovery-service, beneficiary-service, transfer-service]
+    environment:
+      <<: *cloud
+      SPRING_CONFIG_IMPORT: configserver:http://config-service:8888
+      BENEFICIARY_MCP_URL: http://beneficiary-service:8081/mcp
+      TRANSFER_MCP_URL: http://transfer-service:8082/mcp
+      CHAT_MODEL_URL: ${CHAT_MODEL_URL:-}
+      CHAT_MODEL_NAME: ${CHAT_MODEL_NAME:-gpt-4.1-mini}
+      CHAT_MODEL_KEY: ${CHAT_MODEL_KEY:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_ALLOWED_CHAT_ID: ${TELEGRAM_ALLOWED_CHAT_ID:-0}
+
+  gateway-service:
+    <<: *runtime
+    build:
+      dockerfile: docker/backend.Dockerfile
+      args:
+        MODULE: gateway-service
+    depends_on: [config-service, discovery-service]
+    environment: *cloud
+    ports:
+      - "127.0.0.1:${GATEWAY_PORT:-8080}:8080"
+
+  frontend:
+    <<: *runtime
+    build:
+      dockerfile: docker/frontend.Dockerfile
+    depends_on: [gateway-service]
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:80"
+
+volumes:
+  axon-data:
+  axon-events:
